@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>위험성평가 결과표</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px rgba(15, 23, 42, 0.08)'
+          }
+        }
+      }
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap');
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #f8fbff;
+      color: #0f172a;
+    }
+
+    .print-only { display: none; }
+    .screen-only { display: block; }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      html, body {
+        background: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body * { visibility: hidden; }
+      #print-root, #print-root * { visibility: visible; }
+
+      #print-root {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+      }
+
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .screen-only { display: none !important; }
+      .print-shell {
+        box-shadow: none !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+
+      .export-page {
+        width: 190mm !important;
+        max-width: 190mm !important;
+        margin: 0 auto !important;
+      }
+
+      .export-scroll {
+        overflow: visible !important;
+      }
+
+      .export-table {
+        min-width: 0 !important;
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+      }
+
+      thead { display: table-header-group; }
+      tfoot { display: table-footer-group; }
+      tr { page-break-inside: avoid; break-inside: avoid-page; }
+
+      td, th {
+        border: 1px solid #cbd5e1 !important;
+        padding: 6px 8px !important;
+        font-size: 10px !important;
+        line-height: 1.35 !important;
+        vertical-align: top;
+        word-break: break-word !important;
+      }
+
+      textarea, input, select {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        appearance: none !important;
+        font-size: 10px !important;
+      }
+
+      .badge-print {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+        border: 1px solid #cbd5e1;
+      }
+
+      .print-meta-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .print-meta-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 8px;
+      }
+
+      .export-logo {
+        display: block !important;
+        max-width: 42px !important;
+        max-height: 42px !important;
+      }
+    }
+
+    body.pdf-export {
+      background: #fff !important;
+    }
+
+    body.pdf-export .no-print,
+    body.pdf-export .no-pdf {
+      display: none !important;
+    }
+
+    body.pdf-export .screen-only {
+      display: none !important;
+    }
+
+    body.pdf-export .print-only {
+      display: block !important;
+    }
+
+    body.pdf-export .print-shell {
+      box-shadow: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+    }
+
+    body.pdf-export .export-page {
+      width: 190mm !important;
+      max-width: 190mm !important;
+      margin: 0 auto !important;
+      background: #fff !important;
+    }
+
+    body.pdf-export .export-scroll {
+      overflow: visible !important;
+    }
+
+    body.pdf-export .export-table {
+      min-width: 0 !important;
+      width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+    }
+
+    body.pdf-export td,
+    body.pdf-export th {
+      border: 1px solid #cbd5e1 !important;
+      padding: 6px 8px !important;
+      font-size: 10px !important;
+      line-height: 1.35 !important;
+      vertical-align: top;
+      word-break: break-word !important;
+    }
+
+    body.pdf-export .export-logo {
+      display: block !important;
+      max-width: 42px !important;
+      max-height: 42px !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script type="text/babel">
+    const { useMemo, useState } = React;
+
+    const LOGO_URL = 'data:image/png;base64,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';
+
+    const HAZARD_OPTIONS = [
+      '끼임', '넘어짐', '부딪힘', '절단', '협착', '감전', '화재', '폭발',
+      '추락', '낙하물', '근골격계 부담', '소음/진동', '화학물질 노출', '지게차 충돌', '직접 입력'
+    ];
+
+    const COUNTERMEASURE_MAP = {
+      '끼임': '프레스 작업부 안전덮개 설치, 비상정지 스위치 점검, 작업 전 표준작업 절차 교육 실시',
+      '넘어짐': '통로 적치물 제거, 바닥 미끄럼 방지 매트 설치, 보행 동선 표시선 유지',
+      '부딪힘': '설비 모서리 보호대 부착, 작업구역 경고표지 부착, 이동 반경 확보',
+      '절단': '절단 공구 안전커버 설치, 절단방지 장갑 착용, 칼날 교체 시 잠금표지 절차 준수',
+      '협착': '가동부 접근 금지커버 설치, 수리 중 전원 차단, 협착 위험구역 표지 부착',
+      '감전': '누전차단기 점검, 전선 피복 손상 즉시 교체, 전기 작업 시 절연보호구 착용',
+      '화재': '인화성 물질 분리 보관, 소화기 비치 및 점검, 용접·가열 작업 허가제 운영',
+      '폭발': '압력용기 정기점검, 가연성 가스 누출 여부 확인, 점화원 통제 및 환기 유지',
+      '추락': '작업발판 안전난간 설치, 안전대 착용, 고소작업 전 점검표 운영',
+      '낙하물': '상부 적치물 고정, 낙하물 위험구역 출입통제, 안전모 착용 의무화',
+      '근골격계 부담': '중량물 취급 보조장비 사용, 반복작업 주기 조정, 작업자 스트레칭 교육 실시',
+      '소음/진동': '방음커버 설치, 귀마개 지급, 소음 발생 설비 정기정비 및 작업시간 관리',
+      '화학물질 노출': '물질안전보건자료 비치, 국소배기장치 가동, 보호안경·방진마스크 착용',
+      '지게차 충돌': '지게차 전용 통로 분리, 보행자 통행금지 구역 설정, 후진 경보기 및 신호수 배치'
+    };
+
+    const LEVEL_OPTIONS = ['해당없음', '적정', '보완'];
+
+    const BADGE_CLASS = {
+      '적정': 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+      '보완': 'bg-amber-50 text-amber-700 border border-amber-200',
+      '해당없음': 'bg-slate-100 text-slate-600 border border-slate-200'
+    };
+
+    const BADGE_PRINT_STYLE = {
+      '적정': { background: '#dcfce7', color: '#166534' },
+      '보완': { background: '#fef3c7', color: '#92400e' },
+      '해당없음': { background: '#e5e7eb', color: '#475569' }
+    };
+
+    const iconProps = { fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round', viewBox: '0 0 24 24' };
+    const IconFactory = ({ className = 'w-5 h-5' }) => <svg {...iconProps} className={className}><path d="M2 20h20"/><path d="M5 20V9l7 4V9l7 4v7"/><path d="M12 4v5"/></svg>;
+    const IconPrinter = ({ className = 'w-4 h-4' }) => <svg {...iconProps} className={className}><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>;
+    const IconDownload = ({ className = 'w-4 h-4' }) => <svg {...iconProps} className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>;
+    const IconPlus = ({ className = 'w-4 h-4' }) => <svg {...iconProps} className={className}><path d="M12 5v14"/><path d="M5 12h14"/></svg>;
+    const IconTrash = ({ className = 'w-4 h-4' }) => <svg {...iconProps} className={className}><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>;
+    const IconChevronDown = ({ className = 'w-4 h-4' }) => <svg {...iconProps} className={className}><path d="m6 9 6 6 6-6"/></svg>;
+    const IconChevronUp = ({ className = 'w-4 h-4' }) => <svg {...iconProps} className={className}><path d="m18 15-6-6-6 6"/></svg>;
+    const IconClipboard = ({ className = 'w-5 h-5' }) => <svg {...iconProps} className={className}><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>;
+    const IconShield = ({ className = 'w-5 h-5' }) => <svg {...iconProps} className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>;
+    const IconCheck = ({ className = 'w-5 h-5' }) => <svg {...iconProps} className={className}><path d="M20 6 9 17l-5-5"/></svg>;
+    const IconSettings = ({ className = 'w-5 h-5' }) => <svg {...iconProps} className={className}><path d="M12 3v3"/><path d="M12 18v3"/><path d="m4.93 4.93 2.12 2.12"/><path d="m16.95 16.95 2.12 2.12"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="m4.93 19.07 2.12-2.12"/><path d="m16.95 7.05 2.12-2.12"/><circle cx="12" cy="12" r="3"/></svg>;
+
+    const createRow = (values = {}) => ({
+      id: crypto.randomUUID(),
+      hazardMode: values.hazardMode || 'preset',
+      hazard: values.hazard || '',
+      customHazard: values.customHazard || '',
+      workContent: values.workContent || '',
+      frequency: values.frequency ?? '',
+      severity: values.severity ?? '',
+      levelOverride: values.levelOverride || '',
+      countermeasure: values.countermeasure || '',
+      improved: !!values.improved,
+      note: values.note || '',
+      open: !!values.open
+    });
+
+    const INITIAL_ROWS = [
+      createRow({ workContent: '프레스 가공 작업', hazard: '끼임', frequency: 3, severity: 4, countermeasure: COUNTERMEASURE_MAP['끼임'], improved: false, note: '작업 전 점검표와 잠금표지 절차 병행', open: true }),
+      createRow({ workContent: '자재 이동 및 통로 작업', hazard: '넘어짐', frequency: 2, severity: 2, countermeasure: COUNTERMEASURE_MAP['넘어짐'], improved: true, note: '청소 담당 구역 책임제 운영', open: false }),
+      createRow({ workContent: '조립 라인 설비 점검', hazard: '부딪힘', frequency: 2, severity: 4, countermeasure: COUNTERMEASURE_MAP['부딪힘'], improved: false, note: '지게차 동선과 작업자 동선 분리', open: false })
+    ];
+
+    function computeAutoLevel(frequency, severity) {
+      const f = Number(frequency);
+      const s = Number(severity);
+      if (!f || !s) return '해당없음';
+      return f * s >= 9 ? '보완' : '적정';
+    }
+
+    function getScoreText(frequency, severity) {
+      const f = Number(frequency);
+      const s = Number(severity);
+      if (!f || !s) return '미입력';
+      return `${f} × ${s} = ${f * s}`;
+    }
+
+    function getHazardText(row) {
+      return row.hazardMode === 'custom' ? row.customHazard : row.hazard;
+    }
+
+    function getLevel(row) {
+      return row.levelOverride || computeAutoLevel(row.frequency, row.severity);
+    }
+
+    function StatCard({ icon, label, value, className }) {
+      return (
+        <div className={`rounded-2xl border p-4 shadow-soft ${className}`}>
+          <div className="mb-2">{icon}</div>
+          <div className="text-xs font-semibold opacity-80">{label}</div>
+          <div className="mt-1 text-xl font-extrabold">{value}</div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [meta, setMeta] = useState({
+        company: '(주)인터플렉스',
+        department: '프레스·조립 라인',
+        evaluator: '안전관리자 홍길동',
+        date: new Date().toISOString().slice(0, 10)
+      });
+      const [rows, setRows] = useState(INITIAL_ROWS);
+      const [pdfSaving, setPdfSaving] = useState(false);
+      const [logoError, setLogoError] = useState(false);
+
+      const stats = useMemo(() => ({
+        total: rows.length,
+        adequate: rows.filter(row => getLevel(row) === '적정').length,
+        improve: rows.filter(row => getLevel(row) === '보완').length,
+        na: rows.filter(row => getLevel(row) === '해당없음').length,
+        done: rows.filter(row => row.improved).length
+      }), [rows]);
+
+      const updateMeta = (key, value) => setMeta(prev => ({ ...prev, [key]: value }));
+      const updateRow = (id, patch) => setRows(prev => prev.map(row => row.id === id ? { ...row, ...patch } : row));
+      const addRow = () => setRows(prev => [...prev, createRow({ open: true })]);
+      const removeRow = (id) => setRows(prev => prev.filter(row => row.id !== id));
+
+      const handleHazardChange = (id, value) => {
+        if (value === '직접 입력') {
+          updateRow(id, { hazardMode: 'custom', hazard: '', customHazard: '' });
+          return;
+        }
+        updateRow(id, {
+          hazardMode: 'preset',
+          hazard: value,
+          customHazard: '',
+          countermeasure: COUNTERMEASURE_MAP[value] || ''
+        });
+      };
+
+      const renderLogo = () => {
+        if (logoError) {
+          return <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><IconFactory className="h-6 w-6" /></div>;
+        }
+        return <img src={LOGO_URL} alt="회사 로고" className="export-logo max-h-full max-w-full object-contain" onError={() => setLogoError(true)} />;
+      };
+
+      const downloadPdf = async () => {
+        const element = document.getElementById('print-root');
+        if (!element || !window.html2pdf) return;
+        document.body.classList.add('pdf-export');
+        setPdfSaving(true);
+        try {
+          await new Promise(resolve => setTimeout(resolve, 150));
+          await window.html2pdf().set({
+            margin: [6, 6, 6, 6],
+            filename: `위험성평가_결과표_${meta.company.replace(/\s+/g, '_')}_${meta.date}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'] }
+          }).from(element).save();
+        } finally {
+          document.body.classList.remove('pdf-export');
+          setPdfSaving(false);
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900">
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+            <div className="no-print mb-5 rounded-3xl border border-brand-100 bg-white p-5 shadow-soft sm:p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-brand-100 bg-white p-2 shadow-sm">
+                    {renderLogo()}
+                  </div>
+                  <div>
+                    <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
+                      <IconFactory className="h-4 w-4" /> 제조업 현장 문서
+                    </div>
+                    <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">위험성평가 결과표</h1>
+                    <p className="mt-1 text-sm leading-6 text-slate-600 sm:text-base">
+                      유해위험요인 선택 시 표준 개선 대책이 자동 입력되며, 빈도·강도는 화면 전용 세부 패널에서 입력하고 인쇄/PDF에는 깔끔하게 제외되도록 구성했습니다.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-200 hover:text-brand-700">
+                    <IconPrinter /> 인쇄
+                  </button>
+                  <button type="button" onClick={downloadPdf} disabled={pdfSaving} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
+                    <IconDownload /> {pdfSaving ? 'PDF 저장 중...' : 'PDF 저장'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                {[
+                  ['company', '사업장명', meta.company, 'text'],
+                  ['department', '부서/공정', meta.department, 'text'],
+                  ['evaluator', '평가자', meta.evaluator, 'text'],
+                  ['date', '평가일자', meta.date, 'date']
+                ].map(([key, label, value, type]) => (
+                  <label key={key} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <div className="mb-1 text-xs font-semibold text-slate-500">{label}</div>
+                    <input type={type} value={value} onChange={(e) => updateMeta(key, e.target.value)} className="w-full bg-transparent text-sm font-semibold text-slate-800 outline-none" />
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="no-print mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <StatCard icon={<IconClipboard className="h-5 w-5" />} label="전체 항목" value={`${stats.total}건`} className="border-brand-100 bg-brand-50 text-brand-700" />
+              <StatCard icon={<IconShield className="h-5 w-5" />} label="적정" value={`${stats.adequate}건`} className="border-emerald-100 bg-emerald-50 text-emerald-700" />
+              <StatCard icon={<IconSettings className="h-5 w-5" />} label="보완" value={`${stats.improve}건`} className="border-amber-100 bg-amber-50 text-amber-700" />
+              <StatCard icon={<IconClipboard className="h-5 w-5" />} label="해당없음" value={`${stats.na}건`} className="border-slate-200 bg-slate-100 text-slate-700" />
+              <StatCard icon={<IconCheck className="h-5 w-5" />} label="개선 완료" value={`${stats.done}건`} className="col-span-2 border-slate-200 bg-white text-brand-700 lg:col-span-1" />
+            </div>
+
+            <div className="no-print mb-5 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50 to-white p-4 shadow-soft">
+              <div className="text-sm font-bold text-brand-900">자동 산정 기준</div>
+              <p className="mt-2 text-sm leading-6 text-slate-700">
+                유해위험요인을 입력한 뒤 <span className="font-bold">빈도 × 강도</span> 점수를 넣으면 위험성 수준이 자동 계산됩니다.
+                <span className="font-bold text-amber-700"> 9점 이상은 보완</span>,
+                <span className="font-bold text-emerald-700"> 1~8점은 적정</span>,
+                <span className="font-bold text-slate-600"> 미입력은 해당없음</span>으로 표시됩니다.
+                유해위험요인을 선택하면 표준 개선 대책이 자동으로 채워지며, 작업 내용도 함께 기록할 수 있습니다.
+              </p>
+            </div>
+
+            <div id="print-root" className="print-shell export-page rounded-3xl border border-slate-200 bg-white p-4 shadow-soft sm:p-6">
+              <div className="mb-4 flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-brand-100 bg-white p-2">
+                    {renderLogo()}
+                  </div>
+                  <div>
+                    <div className="text-2xl font-extrabold text-slate-900">위험성평가 결과표</div>
+                    <div className="text-sm text-slate-500">제조업 현장용 문서 · 인쇄 및 PDF 제출 최적화</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-sm sm:text-right print-meta-grid sm:block">
+                  {[
+                    ['사업장명', meta.company],
+                    ['부서/공정', meta.department],
+                    ['평가자', meta.evaluator],
+                    ['평가일자', meta.date]
+                  ].map(([label, value]) => (
+                    <div key={label} className="print-meta-card sm:mb-1 sm:border-0 sm:p-0">
+                      <span className="font-semibold text-slate-500">{label} </span>
+                      <span className="font-bold text-slate-800">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="export-scroll mb-3 overflow-x-auto rounded-2xl border border-slate-200">
+                <table className="export-table w-full min-w-[980px] table-fixed text-sm">
+                  <thead className="bg-slate-50 text-slate-700">
+                    <tr>
+                      <th className="w-14 border-b border-slate-200 px-3 py-3 text-center font-bold">순번</th>
+                      <th className="w-[18%] border-b border-slate-200 px-3 py-3 text-left font-bold">작업 내용</th>
+                      <th className="w-[22%] border-b border-slate-200 px-3 py-3 text-left font-bold">유해위험요인</th>
+                      <th className="w-[14%] border-b border-slate-200 px-3 py-3 text-left font-bold">위험성 수준</th>
+                      <th className="w-[26%] border-b border-slate-200 px-3 py-3 text-left font-bold">개선 대책</th>
+                      <th className="w-[10%] border-b border-slate-200 px-3 py-3 text-center font-bold">개선 여부</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, index) => {
+                      const autoLevel = computeAutoLevel(row.frequency, row.severity);
+                      const level = getLevel(row);
+                      const hazardText = getHazardText(row);
+                      return (
+                        <React.Fragment key={row.id}>
+                          <tr className="align-top hover:bg-slate-50/70">
+                            <td className="border-b border-slate-200 px-3 py-3 text-center font-semibold text-slate-700">{index + 1}</td>
+                            <td className="border-b border-slate-200 px-3 py-3">
+                              <div className="screen-only">
+                                <input value={row.workContent || ''} onChange={(e) => updateRow(row.id, { workContent: e.target.value })} placeholder="작업 내용을 입력하세요" className="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-brand-400" />
+                              </div>
+                              <div className="print-only whitespace-pre-wrap font-medium text-slate-800">{row.workContent || '-'}</div>
+                            </td>
+                            <td className="border-b border-slate-200 px-3 py-3">
+                              <div className="screen-only">
+                                {row.hazardMode === 'custom' ? (
+                                  <div className="space-y-2">
+                                    <input
+                                      value={row.customHazard}
+                                      onChange={(e) => updateRow(row.id, { customHazard: e.target.value })}
+                                      placeholder="유해위험요인 직접 입력"
+                                      className="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-brand-400"
+                                    />
+                                    <button type="button" onClick={() => updateRow(row.id, { hazardMode: 'preset', hazard: '', customHazard: '' })} className="text-xs font-semibold text-brand-700 hover:text-brand-800">
+                                      표준 항목 선택으로 돌아가기
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <select value={row.hazard} onChange={(e) => handleHazardChange(row.id, e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-brand-400">
+                                    <option value="">유해위험요인 선택</option>
+                                    {HAZARD_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                                  </select>
+                                )}
+                              </div>
+                              <div className="print-only whitespace-pre-wrap font-medium text-slate-800">{hazardText || '-'}</div>
+                            </td>
+                            <td className="border-b border-slate-200 px-3 py-3">
+                              <div className="screen-only space-y-2">
+                                <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${BADGE_CLASS[level]}`}>{level}</span>
+                                <select value={row.levelOverride} onChange={(e) => updateRow(row.id, { levelOverride: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-brand-400">
+                                  <option value="">자동값 사용 ({autoLevel})</option>
+                                  {LEVEL_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                                </select>
+                                <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                                  <div className="font-semibold text-slate-700">자동 계산: {getScoreText(row.frequency, row.severity)} → {autoLevel}</div>
+                                  <div>{row.levelOverride ? `현재 표시값은 수동 선택(${level})이 우선 적용됩니다.` : '현재는 자동 계산값이 표시되고 있습니다.'}</div>
+                                </div>
+                              </div>
+                              <div className="print-only">
+                                <span className="badge-print" style={BADGE_PRINT_STYLE[level]}>{level}</span>
+                              </div>
+                            </td>
+                            <td className="border-b border-slate-200 px-3 py-3">
+                              <textarea value={row.countermeasure} onChange={(e) => updateRow(row.id, { countermeasure: e.target.value })} rows="3" placeholder="개선 대책을 입력하세요" className="min-h-[84px] w-full resize-y rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-brand-400 print:min-h-0" />
+                            </td>
+                            <td className="border-b border-slate-200 px-3 py-3 text-center">
+                              <label className="screen-only inline-flex cursor-pointer items-center justify-center gap-2">
+                                <input type="checkbox" checked={row.improved} onChange={(e) => updateRow(row.id, { improved: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                                <span className="text-xs font-semibold text-slate-600">{row.improved ? '완료' : '미완료'}</span>
+                              </label>
+                              <div className="print-only font-bold text-slate-700">{row.improved ? '☑ 완료' : '☐ 미완료'}</div>
+                            </td>
+                          </tr>
+
+                          <tr className="no-print no-pdf bg-slate-50/70">
+                            <td colSpan="6" className="px-3 pb-3 pt-0">
+                              <div className="mt-2 rounded-2xl border border-slate-200 bg-white">
+                                <button type="button" onClick={() => updateRow(row.id, { open: !row.open })} className="flex w-full items-center justify-between px-4 py-3 text-left">
+                                  <div>
+                                    <div className="text-sm font-bold text-slate-800">세부 입력</div>
+                                    <div className="text-xs text-slate-500">빈도·강도와 현장 메모는 화면에서만 보이고, 인쇄/PDF에는 제외됩니다.</div>
+                                  </div>
+                                  {row.open ? <IconChevronUp className="h-4 w-4 text-slate-500" /> : <IconChevronDown className="h-4 w-4 text-slate-500" />}
+                                </button>
+
+                                {row.open && (
+                                  <div className="grid gap-3 border-t border-slate-200 px-4 py-4 md:grid-cols-3">
+                                    <label className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+                                      <div className="mb-2 text-xs font-semibold text-slate-500">빈도 (1~5)</div>
+                                      <input type="number" min="1" max="5" inputMode="numeric" value={row.frequency} onChange={(e) => {
+                                        const value = e.target.value;
+                                        updateRow(row.id, { frequency: value === '' ? '' : Math.max(1, Math.min(5, Number(value))) });
+                                      }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-400" />
+                                    </label>
+                                    <label className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+                                      <div className="mb-2 text-xs font-semibold text-slate-500">강도 (1~5)</div>
+                                      <input type="number" min="1" max="5" inputMode="numeric" value={row.severity} onChange={(e) => {
+                                        const value = e.target.value;
+                                        updateRow(row.id, { severity: value === '' ? '' : Math.max(1, Math.min(5, Number(value))) });
+                                      }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-400" />
+                                    </label>
+                                    <div className="rounded-xl border border-slate-200 bg-brand-50 px-3 py-3">
+                                      <div className="mb-2 text-xs font-semibold text-brand-800">자동 계산 결과</div>
+                                      <div className="text-sm font-bold text-slate-800">{getScoreText(row.frequency, row.severity)}</div>
+                                      <div className={`mt-2 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${BADGE_CLASS[autoLevel]}`}>{autoLevel}</div>
+                                    </div>
+                                    <label className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 md:col-span-3">
+                                      <div className="mb-2 text-xs font-semibold text-slate-500">비고</div>
+                                      <textarea rows="2" value={row.note} onChange={(e) => updateRow(row.id, { note: e.target.value })} placeholder="추가 메모나 현장 특이사항을 입력하세요" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-400" />
+                                    </label>
+                                    <div className="flex flex-wrap justify-end gap-2 md:col-span-3">
+                                      <button type="button" onClick={() => removeRow(row.id)} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
+                                        <IconTrash /> 행 삭제
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="no-print no-pdf flex flex-wrap items-center justify-between gap-3 pt-2">
+                <button type="button" onClick={addRow} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                  <IconPlus /> 행 추가
+                </button>
+                <div className="text-xs text-slate-500">인쇄/PDF에서는 버튼과 세부 입력 패널이 자동으로 숨겨지고 핵심 표만 A4 형식에 맞춰 출력됩니다.</div>
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3 print:mt-8">
+                <div className="rounded-2xl border border-slate-200 p-4 text-center">
+                  <div className="text-xs font-semibold text-slate-500">평가자 서명</div>
+                  <div className="mt-10 font-bold text-slate-800">{meta.evaluator || ''}</div>
+                </div>
+                <div className="rounded-2xl border border-slate-200 p-4 text-center">
+                  <div className="text-xs font-semibold text-slate-500">확인자 서명</div>
+                  <div className="mt-10 font-bold text-slate-800">(서명)</div>
+                </div>
+                <div className="rounded-2xl border border-slate-200 p-4 text-center">
+                  <div className="text-xs font-semibold text-slate-500">작업자 서명</div>
+                  <div className="mt-10 font-bold text-slate-800">(서명)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('app')).render(<App />);
+  </script>
+</body>
+</html>
